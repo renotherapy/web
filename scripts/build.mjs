@@ -13,6 +13,12 @@ const tailwindBinary = path.join(projectRoot, "node_modules", "@tailwindcss", "c
 const siteUrl = (process.env.SITE_URL || "https://renotherapy-construction.company-5897.chatgpt.site").replace(/\/$/, "");
 const requestedBasePath = process.env.BASE_PATH || "/";
 const basePath = `/${requestedBasePath.replace(/^\/+|\/+$/g, "")}${requestedBasePath === "/" ? "" : "/"}`;
+const estimateEndpoint = process.env.ESTIMATE_FORM_ENDPOINT?.trim();
+const estimateAction = new URL(estimateEndpoint || "mailto:info@renotherapy.ca");
+
+if (estimateEndpoint && (estimateAction.protocol !== "https:" || estimateAction.username || estimateAction.password || estimateAction.hash)) {
+  throw new Error("ESTIMATE_FORM_ENDPOINT must be an HTTPS URL without credentials or a fragment.");
+}
 
 await rm(outputRoot, { recursive: true, force: true });
 await mkdir(path.join(outputRoot, "assets"), { recursive: true });
@@ -38,7 +44,13 @@ for (const relativePath of ["index.html", "bathroom-renovation/index.html", "rob
   const template = await readFile(outputPath, "utf8");
   const rendered = template
     .replaceAll("{{SITE_URL}}", siteUrl)
-    .replaceAll("{{BASE_PATH}}", basePath);
+    .replaceAll("{{BASE_PATH}}", basePath)
+    .replaceAll("{{ESTIMATE_FORM_ACTION}}", () => estimateAction.href.replaceAll("&", "&amp;").replaceAll('"', "&quot;"))
+    .replaceAll("{{ESTIMATE_FORM_ENCTYPE}}", estimateEndpoint ? "multipart/form-data" : "text/plain")
+    .replaceAll("{{ESTIMATE_FORM_BUTTON}}", estimateEndpoint ? "Send my enquiry" : "Prepare my enquiry")
+    .replaceAll("{{ESTIMATE_FORM_HELP}}", estimateEndpoint
+      ? "Renotherapy will use your contact details to reply to your enquiry."
+      : "This prepares a draft in your email app. Review it and send it when you’re ready.");
   await writeFile(outputPath, rendered, "utf8");
 }
 

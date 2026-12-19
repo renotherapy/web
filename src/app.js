@@ -2,6 +2,7 @@ const menuButton = document.querySelector("[data-menu-button]");
 const mobileNavigation = document.querySelector("[data-mobile-navigation]");
 const form = document.querySelector("[data-estimate-form]");
 const formMessage = document.querySelector("[data-form-message]");
+const formButton = form?.querySelector('button[type="submit"]');
 const year = document.querySelector("[data-current-year]");
 const serviceSelect = document.querySelector("#service");
 
@@ -25,11 +26,41 @@ mobileNavigation?.addEventListener("click", (event) => {
   mobileNavigation.classList.remove("nav-open");
 });
 
-form?.addEventListener("submit", (event) => {
+form?.addEventListener("submit", async (event) => {
   event.preventDefault();
-  if (!form.reportValidity()) return;
+  if (formButton.disabled || !form.reportValidity()) return;
 
   const data = new FormData(form);
+  if (form.action.startsWith("mailto:")) {
+    openEmailDraft(form.action, data);
+    return;
+  }
+
+  formButton.disabled = true;
+  formMessage.textContent = "Sending your enquiry…";
+
+  try {
+    const response = await fetch(form.action, {
+      method: form.method,
+      headers: { Accept: "application/json" },
+      body: data,
+      credentials: "omit",
+      redirect: "error",
+      signal: AbortSignal.timeout(15000),
+    });
+
+    if (!response.ok) throw new Error(`Estimate form returned ${response.status}`);
+
+    form.reset();
+    formMessage.textContent = "Thank you. Renotherapy received your enquiry.";
+  } catch {
+    formMessage.textContent = "We couldn’t confirm that your enquiry was received. Your details are still here. Try again, or call or email Renotherapy.";
+  } finally {
+    formButton.disabled = false;
+  }
+});
+
+function openEmailDraft(recipient, data) {
   const subject = `Renovation enquiry — ${data.get("service")}`;
   const body = [
     `Name: ${data.get("name")}`,
@@ -41,6 +72,6 @@ form?.addEventListener("submit", (event) => {
     data.get("details"),
   ].join("\n");
 
-  formMessage?.classList.add("form-message-visible");
-  window.location.href = `mailto:info@renotherapy.ca?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-});
+  formMessage.textContent = "Review and send the draft from your email app. You can also call Renotherapy for an estimate.";
+  window.location.href = `${recipient}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}

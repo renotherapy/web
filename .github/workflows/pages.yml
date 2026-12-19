@@ -35,6 +35,7 @@ jobs:
         env:
           SITE_URL: https://renotherapy.ca
           BASE_PATH: /
+          ESTIMATE_FORM_ENDPOINT: ${{ vars.ESTIMATE_FORM_ENDPOINT }}
 
       - name: Validate output
         run: npm run check

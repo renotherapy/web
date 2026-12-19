@@ -52,10 +52,6 @@
   .nav-open {
     display: flex;
   }
-
-  .form-message-visible {
-    display: flex;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
